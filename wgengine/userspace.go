@@ -224,6 +224,9 @@ type Config struct {
 	// through to magicsock.
 	DERPAppName string
 
+	// DERPCarrierFactory replaces the default DERP connection when set.
+	DERPCarrierFactory magicsock.DERPCarrierFactory
+
 	// ControlKnobs is the set of control plane-provied knobs
 	// to use.
 	// If nil, defaults are used.
@@ -442,22 +445,23 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error) 
 		e.RequestStatus()
 	}
 	magicsockOpts := magicsock.Options{
-		EventBus:       e.eventBus,
-		Logf:           logf,
-		Port:           conf.ListenPort,
-		UDPSockets:     envknob.MaxQueues(), // in sync with tun queues
-		EndpointsFunc:  endpointsFn,
-		DERPActiveFunc: e.RequestStatus,
-		IdleFunc:       e.tundev.IdleDuration,
-		NetMon:         e.netMon,
-		HealthTracker:  e.health,
-		ExtraRootCAs:   conf.ExtraRootCAs,
-		DERPAppName:    conf.DERPAppName,
-		Metrics:        conf.Metrics,
-		ControlKnobs:   conf.ControlKnobs,
-		PeerByKeyFunc:  e.PeerByKey,
-		ForceDiscoKey:  conf.ForceDiscoKey,
-		OnDERPRecv:     conf.OnDERPRecv,
+		EventBus:           e.eventBus,
+		Logf:               logf,
+		Port:               conf.ListenPort,
+		UDPSockets:         envknob.MaxQueues(), // in sync with tun queues
+		EndpointsFunc:      endpointsFn,
+		DERPActiveFunc:     e.RequestStatus,
+		IdleFunc:           e.tundev.IdleDuration,
+		NetMon:             e.netMon,
+		HealthTracker:      e.health,
+		ExtraRootCAs:       conf.ExtraRootCAs,
+		DERPAppName:        conf.DERPAppName,
+		DERPCarrierFactory: conf.DERPCarrierFactory,
+		Metrics:            conf.Metrics,
+		ControlKnobs:       conf.ControlKnobs,
+		PeerByKeyFunc:      e.PeerByKey,
+		ForceDiscoKey:      conf.ForceDiscoKey,
+		OnDERPRecv:         conf.OnDERPRecv,
 
 		TestOnlyPacketListener: conf.TestOnlyPacketListener,
 		TestOnlyDERPDialer:     conf.TestOnlyDERPDialer,
