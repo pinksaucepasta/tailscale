@@ -1958,6 +1958,17 @@ func looksLikeInitiationMsg(b []byte) bool {
 		b[0] == device.MessageInitiationType
 }
 
+// isHandshakeMsg reports whether b is a WireGuard handshake initiation or
+// response, classic or hybrid. Like looksLikeInitiationMsg it reads only b[0]:
+// the other type bytes carry flags such as the handshake retry bit.
+func isHandshakeMsg(b []byte) bool {
+	if looksLikeInitiationMsg(b) {
+		return true
+	}
+	return (len(b) == device.MessageResponseSize || len(b) == device.MessageHybridResponseSize) &&
+		b[0] == device.MessageResponseType
+}
+
 // receiveIP is the shared bits of ReceiveIPv4 and ReceiveIPv6.
 //
 // rp.Size & rp.Offset are pre-populated by callers. receiveIP must keep them
