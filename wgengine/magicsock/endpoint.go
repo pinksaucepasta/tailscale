@@ -1295,6 +1295,9 @@ func (de *endpoint) discoPingTimeout(txid stun.TxID) {
 	de.removeSentDiscoPingLocked(txid, sp, discoPingTimedOut)
 	if sp.to == de.bestAddr.epAddr && bestUntrusted {
 		de.clearBestAddrLocked()
+		if sp.to.isDirect() {
+			de.directLostLocked()
+		}
 	}
 	if debugDisco() || !de.bestAddr.ap.IsValid() || bestUntrusted {
 		de.c.dlogf("[v1] magicsock: disco: timeout waiting for pong %x from %v (%v, %v)", txid[:6], sp.to, de.publicKey.ShortString(), de.discoShort())
@@ -1406,6 +1409,7 @@ func (de *endpoint) noteHeartbeatResultLocked(ap netip.AddrPort, lost bool) {
 		de.c.logf("magicsock: disco: node %v %v lost %d of %d heartbeats on %v; using relay for %v",
 			de.publicKey.ShortString(), de.discoShort(), n, heartbeatHistory, ap, hold)
 		de.clearBestAddrLocked()
+		de.directLostLocked()
 	}
 }
 
@@ -2013,6 +2017,19 @@ func (de *endpoint) addCandidateEndpoint(ep netip.AddrPort, forRxPingTxID stun.T
 // packets will re-evaluate the best address to send to next.
 //
 // de.mu must be held.
+// directLostLocked lets the next send or heartbeat start UDP relay path discovery
+// at once after the direct bestAddr was lost, instead of waiting out
+// discoverUDPRelayPathsInterval from the last discovery. Without it a peer that
+// last discovered relays up to 30 s ago stays on DERP for that long, and a peer
+// that only received over the relay never answers on it (the TODO in
+// wantUDPRelayPathDiscoveryLocked). The heartbeat and discoPingInterval still bound
+// how often discovery runs: a lost direct path is cleared at most once per pong timeout.
+//
+// de.mu must be held.
+func (de *endpoint) directLostLocked() {
+	de.lastUDPRelayPathDiscovery = 0
+}
+
 func (de *endpoint) clearBestAddrLocked() {
 	de.setBestAddrLocked(addrQuality{})
 	de.bestAddrAt = 0
