@@ -51,6 +51,17 @@ func (c *RebindingUDPConn) setConnLocked(p nettype.PacketConn, network string, k
 	c.port = uint16(c.localAddrLocked().Port)
 }
 
+// replaceWithBlockForeverLocked installs a conn whose reads block until it is closed, closing the current one
+// first: a receive func blocked in the old blockForeverConn returns only when that conn is closed, and would
+// otherwise wait forever, holding up wireguard-go's BindClose and so Device.Close (a rebind under
+// TS_DEBUG_ALWAYS_USE_DERP, or without a UDP transport, swapped the conn without closing the old one).
+func (c *RebindingUDPConn) replaceWithBlockForeverLocked(knobs *controlknobs.Knobs) {
+	if c.pconn != nil {
+		c.pconn.Close()
+	}
+	c.setConnLocked(newBlockForeverConn(), "", knobs)
+}
+
 // currentConn returns c's current pconn, acquiring c.mu in the process.
 func (c *RebindingUDPConn) currentConn() nettype.PacketConn {
 	c.mu.Lock()

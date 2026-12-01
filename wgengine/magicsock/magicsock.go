@@ -3832,13 +3832,13 @@ func (c *Conn) bindSocket(ruc *RebindingUDPConn, network string, curPortFate cur
 	defer ruc.mu.Unlock()
 
 	if !hasUDPTransport {
-		ruc.setConnLocked(newBlockForeverConn(), "", c.controlKnobs)
+		ruc.replaceWithBlockForeverLocked(c.controlKnobs)
 		return nil
 	}
 
 	if debugAlwaysDERP() {
 		c.logf("disabled %v per TS_DEBUG_ALWAYS_USE_DERP", network)
-		ruc.setConnLocked(newBlockForeverConn(), "", c.controlKnobs)
+		ruc.replaceWithBlockForeverLocked(c.controlKnobs)
 		return nil
 	}
 
