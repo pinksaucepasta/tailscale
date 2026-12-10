@@ -2,7 +2,6 @@ package magicsock
 
 import (
 	"bytes"
-	"encoding/binary"
 	"net/netip"
 	"time"
 
@@ -15,7 +14,7 @@ func (c *Conn) traceUnderlayPacket(inbound bool, b []byte, endpoint netip.AddrPo
 	if len(b) < 4 {
 		return
 	}
-	kind := binary.LittleEndian.Uint32(b[:4])
+	kind := uint32(b[0]) // the other type bytes carry flags such as the hybrid handshake retry bit
 	if bytes.HasPrefix(b, []byte(disco.Magic)) {
 		kind = 5
 	}
