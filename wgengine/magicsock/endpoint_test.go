@@ -1385,7 +1385,7 @@ func Test_endpoint_lossyDirectPathFallsBackToRelay(t *testing.T) {
 			}
 			ping(pingHeartbeat, i%2 == 0)
 		}
-		if udp, _, _ := de.addrForSendLocked(mono.Now()); udp.ap.IsValid() {
+		if udp, _, _ := de.addrForSendLocked(mono.Now(), false); udp.ap.IsValid() {
 			t.Fatalf("after demotion sends still go to %v", udp)
 		}
 		demotedAt := mono.Now()
